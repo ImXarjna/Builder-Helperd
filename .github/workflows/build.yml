@@ -1,6 +1,9 @@
 name: Build Geode Mod
 
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -8,8 +11,15 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Build Geode Mod
         uses: geode-sdk/build-geode-mod@main
+
+      - name: Upload Geode Mod
+        uses: actions/upload-artifact@v4
         with:
-          target: Win64
+          name: Builder-Helper-win64
+          path: "**/*.geode"
+          if-no-files-output: ignore
