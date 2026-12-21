@@ -14,16 +14,13 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup Android NDK (r26d)
+      - name: Install Android NDK r26d
         shell: bash
         run: |
-          NDK_ZIP="android-ndk-r26d-linux.zip"
-          curl -fsSL "https://dl.google.com/android/repository/${NDK_ZIP}" -o "${NDK_ZIP}"
-          unzip -q "${NDK_ZIP}" -d "$HOME/android-ndk"
-          NDK_ROOT="$HOME/android-ndk/android-ndk-r26d"
-          echo "ANDROID_NDK_ROOT=${NDK_ROOT}" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=${NDK_ROOT}" >> $GITHUB_ENV
-          echo "${NDK_ROOT}" >> $GITHUB_PATH
+          curl -fsSL "https://dl.google.com/android/repository/android-ndk-r26d-linux.zip" -o ndk.zip
+          unzip -q ndk.zip -d "$HOME/ndk"
+          echo "ANDROID_NDK_ROOT=$HOME/ndk/android-ndk-r26d" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$HOME/ndk/android-ndk-r26d" >> $GITHUB_ENV
 
       - name: Install Geode CLI
         shell: bash
@@ -31,22 +28,14 @@ jobs:
           curl -sSL https://geode-sdk.org/install.sh | bash
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
-      - name: Configure Geode SDK for Android64
+      - name: Setup SDK & Build Android64
         shell: bash
         run: |
           geode sdk install --platform android64
           geode config set sdk "$GEODE_SDK"
-
-      - name: Build Geode Mod (Android64)
-        shell: bash
-        run: |
           geode build --platform android64 --release
 
-      - name: Check built .geode files
-        shell: bash
-        run: find . -maxdepth 4 -name "*.geode" -ls
-
-      - name: Upload Android64 Geode Artifact
+      - name: Upload .geode
         uses: actions/upload-artifact@v4
         with:
           name: Builder-Helper-android64
