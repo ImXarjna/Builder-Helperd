@@ -1,3 +1,37 @@
+name: Build Builder Helper (Android64)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-android64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools & NDK r26d
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build cmake unzip curl jq file
+
+          NDK_DIR="$HOME/android-ndk"
+          mkdir -p "$NDK_DIR"
+          curl -fsSL "https://dl.google.com/android/repository/android-ndk-r26d-linux.zip" -o /tmp/ndk.zip
+          unzip -qo /tmp/ndk.zip -d "$NDK_DIR"
+          NDK_ROOT="$NDK_DIR/android-ndk-r26d"
+
+          echo "ANDROID_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "GEODE_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
+
       - name: Install Geode CLI
         shell: bash
         run: |
@@ -40,3 +74,37 @@
           file "$BIN_DIR/geode" || true
           echo "$BIN_DIR" >> "$GITHUB_PATH"
           "$BIN_DIR/geode" --version
+
+      - name: Setup Geode SDK for Android64
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+
+          if geode sdk install --help 2>&1 | grep -q -- '--platform'; then
+            geode sdk install --platform android64 || geode sdk install
+          else
+            geode sdk install
+          fi
+
+          SDK_PATH="$(find "$HOME" -maxdepth 5 -type d -name "Geode" -o -name "sdk" 2>/dev/null | head -n 1 || true)"
+          if [ -n "${GEODE_SDK:-}" ]; then
+            echo "GEODE_SDK=$GEODE_SDK" >> "$GITHUB_ENV"
+          elif [ -n "$SDK_PATH" ]; then
+            echo "GEODE_SDK=$SDK_PATH" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build .geode (android64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          geode build --platform android64 --release
+
+      - name: Upload Builder Helper (.geode)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Builder-Helper-android64
+          path: |
+            **/*.geode
+            !**/CMakeFiles/**
