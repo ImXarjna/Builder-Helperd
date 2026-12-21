@@ -6,22 +6,43 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: windows-latest
+  build-android64:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Build Geode Mod (Android64)
-        uses: geode-sdk/build-geode-mod@main
+      - name: Setup Android NDK
+        uses: android-actions/setup-ndk@v1
         with:
-          platform: Android64
+          ndk-version: r26d
+          add-to-path: true
 
-      - name: Upload Geode Mod
+      - name: Install Geode CLI
+        shell: bash
+        run: |
+          curl -sSL https://geode-sdk.org/install.sh | bash
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Configure Geode SDK for Android64
+        shell: bash
+        run: |
+          geode sdk install --platform android64
+          geode config set sdk "$GEODE_SDK"
+
+      - name: Build Geode Mod (Android64)
+        shell: bash
+        run: |
+          geode build --platform android64 --release
+
+      - name: Check built .geode files
+        shell: bash
+        run: find . -maxdepth 4 -name "*.geode" -ls
+
+      - name: Upload Android64 Geode Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Builder-Helper-android64
           path: "**/*.geode"
-          if-no-files-output: ignore
