@@ -1,27 +1,26 @@
-{ "geode": "3.8.0", "gd": { "win": "2.206", "android": "2.206", "mac": "2.206", "ios": "2.206" }, "id": "yourname.autodeco", "name": "Auto Deco & Layout Tools", "version": "v1.0.0", "develocmake_minimum_required(VERSION 3.21)
+jq: parse error: Invalid string: control characters from U+0000 through U+001F must be escaped at line 17, column 25
+Updating to version from ./mod.json
+```[cite: 3]
 
-set(CMAKE_CXX_STANDARD 20)
+There is a **broken line break or invalid character inside your `mod.json` on line 17** (usually from pasting on mobile, where a real line break ends up inside quotes `"..."`). Because `mod.json` can't be parsed, the builder can't read the Geode version and stops before compiling[cite: 3].
 
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+### How to fix it:
+1. Open **`mod.json`** in your GitHub repo and tap the **pencil icon** (Edit).
+2. **Select all** and **delete** everything inside.
+3. Paste this clean `mod.json` (use the copy button so no stray line breaks sneak in):
 
-project(AutoDeco VERSION 1.0.0)
-
-add_library(${PROJECT_NAME} SHARED
-
-    src/main.cpp
-
-)
-
-if (NOT DEFINED ENV{GEODE_SDK})
-
-    message(FATAL_ERROR "Unable to find Geode SDK! Please define GEODE_SDK environment variable.")
-
-else()
-
-    message(STATUS "Found Geode: $ENV{GEODE_SDK}")
-
-endif()
-
-add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
-
-setup_geode_mod(${PROJECT_NAME})per": "YourName", "description": "Auto deco blocks/spikes, steal creator deco themes, generate starter layouts, and snap objects to the 30x30 editor grid." }
+```json
+{
+    "geode": "6.1.0",
+    "gd": {
+        "win": "2.2081",
+        "android": "2.2081",
+        "mac": "2.2081",
+        "ios": "2.2081"
+    },
+    "id": "xarjna.builder-helper",
+    "name": "Builder Helper",
+    "version": "v1.0.0",
+    "developer": "ImXarjna",
+    "description": "Auto Deco, Theme Stealer, and Layout Generator for Geometry Dash"
+}
