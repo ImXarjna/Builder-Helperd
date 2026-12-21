@@ -1,14 +1,60 @@
 {
-  "geode": "6.1.0",
+  "geode": "v5.0.0",
   "gd": {
-    "win": "2.2091",
-    "android": "2.2091",
-    "mac": "2.2091",
-    "ios": "2.2091"
+    "android": "2.2091"
   },
+  "version": "v0.2.0",
   "id": "xarjna.builder-helper",
   "name": "Builder Helper",
-  "version": "v1.0.0",
   "developer": "Xarjna",
-  "description": "Auto Deco, Theme Stealer, and Layout Generator for Geometry Dash"
+  "settings": {
+    "auto-uldm": {
+      "name": "Auto ULDM",
+      "description": "Otomatis aktifkan ULDM saat buka editor.",
+      "type": "bool",
+      "default": true
+    },
+    "uldm-skip-triggers": {
+      "name": "Skip Triggers di ULDM",
+      "description": "Jangan paksa ULDM ke objek trigger/gameplay.",
+      "type": "bool",
+      "default": true
+    },
+    "grid-snap-size": {
+      "name": "Grid Snap Size",
+      "description": "Ukuran grid untuk Snap/Align dan Layout.",
+      "type": "int",
+      "default": 30
+    },
+    "layout-step-count": {
+      "name": "Layout Step Count",
+      "description": "Jumlah blok platform saat generate layout.",
+      "type": "int",
+      "default": 8
+    },
+    "deco-base-channel": {
+      "name": "Auto Deco Base Channel",
+      "description": "ID color channel utama untuk Auto Deco.",
+      "type": "int",
+      "default": 1
+    },
+    "deco-detail-channel": {
+      "name": "Auto Deco Detail Channel",
+      "description": "ID color channel detail/glow untuk Auto Deco.",
+      "type": "int",
+      "default": 2
+    },
+    "keybind-toggle-panel": {
+      "name": "Keybind Toggle Panel",
+      "description": "Kode tombol default (72 = H).",
+      "type": "int",
+      "default": 72
+    },
+    "keybind-auto-uldm": {
+      "name": "Keybind Auto ULDM",
+      "description": "Kode tombol default (85 = U).",
+      "type": "int",
+      "default": 85
+    }
+  }
 }
