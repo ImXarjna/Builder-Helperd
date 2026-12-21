@@ -84,11 +84,25 @@ jobs:
           geode config setup --help || true
           geode sdk install --platform android64 || geode sdk install || true
 
+          SDK_DIR="$(find "$HOME" /usr/local /opt -maxdepth 5 -name "Geode.cmake" 2>/dev/null | head -n 1 | xargs -r dirname || true)"
+          if [ -z "$SDK_DIR" ]; then
+            SDK_DIR="$(find "$HOME" -maxdepth 5 -type d \( -iname "*geode*sdk*" -o -path "*/geode/sdk*" \) 2>/dev/null | head -n 1 || true)"
+          fi
+
+          echo "Detected GEODE_SDK=${SDK_DIR:-NONE}"
+          if [ -z "$SDK_DIR" ]; then
+            find "$HOME" -maxdepth 4 2>/dev/null || true
+            exit 1
+          fi
+
+          echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
+
       - name: Build .geode (android64)
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
+          rm -rf build
           geode build --platform android64
 
       - name: Upload Builder Helper (.geode)
