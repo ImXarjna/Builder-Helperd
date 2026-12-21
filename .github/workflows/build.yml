@@ -54,16 +54,13 @@ jobs:
           DOWNLOADED=""
           for name in "${CANDIDATES[@]}"; do
             URL="$BASE/$name"
-            echo "Trying: $URL"
             if curl -fsSL "$URL" -o "/tmp/geode-cli/$name"; then
               DOWNLOADED="/tmp/geode-cli/$name"
-              echo "OK: $URL"
               break
             fi
           done
 
           if [ -z "$DOWNLOADED" ]; then
-            echo "Semua kandidat v4.0.2 404. Cek halaman https://github.com/geode-sdk/cli/releases/tag/v4.0.2 untuk nama asset asli."
             exit 1
           fi
 
@@ -92,7 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
-          geode build --platform android64 --release
+          geode build --platform android64
 
       - name: Upload Builder Helper (.geode)
         uses: actions/upload-artifact@v4
