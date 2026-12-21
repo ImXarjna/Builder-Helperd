@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build cmake unzip curl jq file
+          sudo apt-get install -y -qq ninja-build cmake unzip curl jq file git
 
           NDK_DIR="$HOME/android-ndk"
           mkdir -p "$NDK_DIR"
@@ -82,23 +82,16 @@ jobs:
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
 
-          geode config --help || true
-          geode sdk install --platform android64 || geode sdk install || true
-
-          echo "--- Config / Home check ---"
-          ls -la "$HOME" || true
-          ls -la "$HOME/.local/share" 2>/dev/null || true
-
-          CMAKE_FILE="$(find "$HOME" /usr/local /opt -maxdepth 6 -iname "*geode*.cmake" 2>/dev/null | head -n 1 || true)"
-          if [ -n "$CMAKE_FILE" ]; then
-            SDK_DIR="$(dirname "$CMAKE_FILE")"
-            echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
-            echo "Found GEODE_SDK=$SDK_DIR"
-          else
-            echo "GEODE_SDK not found via cmake search"
+          SDK_DIR="$HOME/geode-sdk"
+          if [ ! -d "$SDK_DIR/.git" ]; then
+            git clone --depth 1 --recursive https://github.com/geode-sdk/geode.git "$SDK_DIR"
           fi
 
+          echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
+
       - name: Build .geode (android64)
+        env:
+          GEODE_SDK: /home/runner/geode-sdk
         shell: bash
         run: |
           set -euo pipefail
