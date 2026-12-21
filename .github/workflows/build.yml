@@ -1,42 +1,25 @@
-name: Build Geode Mod
-
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
-
-jobs:
-  build-android64:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Install Android NDK r26d
-        shell: bash
-        run: |
-          curl -fsSL "https://dl.google.com/android/repository/android-ndk-r26d-linux.zip" -o ndk.zip
-          unzip -q ndk.zip -d "$HOME/ndk"
-          echo "ANDROID_NDK_ROOT=$HOME/ndk/android-ndk-r26d" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=$HOME/ndk/android-ndk-r26d" >> $GITHUB_ENV
-
       - name: Install Geode CLI
         shell: bash
         run: |
-          curl -sSL https://geode-sdk.org/install.sh | bash
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          API_JSON="$(curl -fsSL https://api.github.com/repos/geode-sdk/cli/releases/latest)"
+          ASSET_URL="$(printf '%s' "$API_JSON" | grep -oE 'https://[^"]+linux[^"]*\.(tar\.gz|zip)' | head -n 1 || true)"
 
-      - name: Setup SDK & Build Android64
-        shell: bash
-        run: |
-          geode sdk install --platform android64
-          geode config set sdk "$GEODE_SDK"
-          geode build --platform android64 --release
+          if [ -z "$ASSET_URL" ]; then
+            echo "Gagal menemukan asset CLI Linux di release terbaru geode-sdk/cli."
+            exit 1
+          fi
 
-      - name: Upload .geode
-        uses: actions/upload-artifact@v4
-        with:
-          name: Builder-Helper-android64
-          path: "**/*.geode"
+          echo "Downloading: $ASSET_URL"
+          if [[ "$ASSET_URL" == *.tar.gz ]]; then
+            curl -fsSL "$ASSET_URL" -o /tmp/geode-cli.tar.gz
+            tar -xzf /tmp/geode-cli.tar.gz -C "$HOME/.local/bin"
+          else
+            curl -fsSL "$ASSET_URL" -o /tmp/geode-cli.zip
+            unzip -qo /tmp/geode-cli.zip -d "$HOME/.local/bin"
+          fi
+
+          chmod +x "$HOME/.local/bin/geode" || find "$HOME/.local/bin" -type f -name "geode" -exec chmod +x {} +
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/geode" --version
