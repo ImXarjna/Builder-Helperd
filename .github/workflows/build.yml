@@ -15,6 +15,12 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Cache NDK r28c
+        uses: actions/cache@v4
+        with:
+          path: ~/android-ndk
+          key: ndk-r28c-linux-v1
+
       - name: Install build tools & NDK r28c
         shell: bash
         run: |
@@ -23,10 +29,13 @@ jobs:
           sudo apt-get install -y -qq ninja-build cmake unzip curl jq file git
 
           NDK_DIR="$HOME/android-ndk"
-          mkdir -p "$NDK_DIR"
-          curl -fsSL "https://dl.google.com/android/repository/android-ndk-r28c-linux.zip" -o /tmp/ndk.zip
-          unzip -qo /tmp/ndk.zip -d "$NDK_DIR"
           NDK_ROOT="$NDK_DIR/android-ndk-r28c"
+          if [ ! -d "$NDK_ROOT" ]; then
+            mkdir -p "$NDK_DIR"
+            curl -fsSL "https://dl.google.com/android/repository/android-ndk-r28c-linux.zip" -o /tmp/ndk.zip
+            unzip -qo /tmp/ndk.zip -d "$NDK_DIR"
+            rm -f /tmp/ndk.zip
+          fi
 
           echo "ANDROID_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
@@ -76,6 +85,12 @@ jobs:
           echo "$BIN_DIR" >> "$GITHUB_PATH"
           "$BIN_DIR/geode" --version
 
+      - name: Cache Geode SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/geode-sdk
+          key: geode-sdk-android64-v1
+
       - name: Setup Geode SDK for Android64
         shell: bash
         run: |
@@ -88,6 +103,7 @@ jobs:
           fi
 
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
+          geode sdk install-binaries --platform android64 || geode sdk install-binaries || true
 
       - name: Build .geode (android64)
         env:
@@ -96,7 +112,6 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
-          rm -rf build
           geode build --platform android64
 
       - name: Upload Builder Helper (.geode)
