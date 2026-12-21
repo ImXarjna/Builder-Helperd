@@ -1,0 +1,14 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2081",
+    "android": "2.2081",
+    "mac": "2.2081",
+    "ios": "2.2081"
+  },
+  "id": "xarjna.builder-helper",
+  "name": "Builder Helper",
+  "version": "v1.0.0",
+  "developer": "ImXarjna",
+  "description": "Auto Deco, Theme Stealer, and Layout Generator for Geometry Dash"
+}
