@@ -1,3 +1,80 @@
+name: Build Builder Helper (Android64)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-android64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools & NDK r26d
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build cmake unzip curl jq file
+
+          NDK_DIR="$HOME/android-ndk"
+          mkdir -p "$NDK_DIR"
+          curl -fsSL "https://dl.google.com/android/repository/android-ndk-r26d-linux.zip" -o /tmp/ndk.zip
+          unzip -qo /tmp/ndk.zip -d "$NDK_DIR"
+          NDK_ROOT="$NDK_DIR/android-ndk-r26d"
+
+          echo "ANDROID_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "GEODE_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Install Geode CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN_DIR="$HOME/.local/bin"
+          mkdir -p "$BIN_DIR" /tmp/geode-cli
+
+          RELEASE_JSON="$(curl -fsSL https://api.github.com/repos/geode-sdk/cli/releases/latest)"
+          ASSETS="$(printf '%s' "$RELEASE_JSON" | jq -r '.assets[].browser_download_url')"
+
+          ASSET_URL="$(printf '%s\n' "$ASSETS" | grep -iE 'linux' | grep -iE 'x86_64|amd64' | grep -viE 'arm64|aarch64|armv7|armhf' | grep -iE '\.(tar\.gz|zip|tgz)$' | head -n 1 || true)"
+
+          if [ -z "$ASSET_URL" ]; then
+            ASSET_URL="$(printf '%s\n' "$ASSETS" | grep -iE 'linux' | grep -viE 'arm|aarch64' | grep -iE '\.(tar\.gz|zip|tgz)$' | head -n 1 || true)"
+          fi
+
+          if [ -z "$ASSET_URL" ]; then
+            echo "Daftar asset di release terbaru:"
+            printf '%s\n' "$ASSETS"
+            exit 1
+          fi
+
+          echo "Downloading CLI: $ASSET_URL"
+          if [[ "$ASSET_URL" == *.tar.gz || "$ASSET_URL" == *.tgz ]]; then
+            curl -fsSL "$ASSET_URL" -o /tmp/geode-cli/cli.tar.gz
+            tar -xzf /tmp/geode-cli/cli.tar.gz -C /tmp/geode-cli
+          else
+            curl -fsSL "$ASSET_URL" -o /tmp/geode-cli/cli.zip
+            unzip -qo /tmp/geode-cli/cli.zip -d /tmp/geode-cli
+          fi
+
+          CLI_BIN="$(find /tmp/geode-cli -type f -name 'geode' | head -n 1)"
+          if [ -z "$CLI_BIN" ]; then
+            find /tmp/geode-cli -maxdepth 3
+            exit 1
+          fi
+
+          cp "$CLI_BIN" "$BIN_DIR/geode"
+          chmod +x "$BIN_DIR/geode"
+          file "$BIN_DIR/geode" || true
+          echo "$BIN_DIR" >> "$GITHUB_PATH"
+          "$BIN_DIR/geode" --version
+
       - name: Setup Geode SDK for Android64
         shell: bash
         run: |
@@ -31,3 +108,11 @@
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
           geode build --platform android64 --release
+
+      - name: Upload Builder Helper (.geode)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Builder-Helper-android64
+          path: |
+            **/*.geode
+            !**/CMakeFiles/**
