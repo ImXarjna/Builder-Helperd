@@ -32,22 +32,45 @@ jobs:
           echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "GEODE_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
 
-      - name: Install Geode CLI (direct release URL)
+      - name: Install Geode CLI (v4.0.2 candidates)
         shell: bash
         run: |
           set -euo pipefail
           BIN_DIR="$HOME/.local/bin"
           mkdir -p "$BIN_DIR" /tmp/geode-cli
 
-          CLI_URL="https://github.com/geode-sdk/cli/releases/download/v4.0.2/geode-cli-v4.0.2-linux-x86_64.zip"
-          echo "Downloading: $CLI_URL"
-          if ! curl -fsSL "$CLI_URL" -o /tmp/geode-cli/cli.zip; then
-            CLI_URL="https://github.com/geode-sdk/cli/releases/download/v4.0.2/geode-cli-v4.0.2-linux-amd64.tar.gz"
-            echo "Fallback: $CLI_URL"
-            curl -fsSL "$CLI_URL" -o /tmp/geode-cli/cli.tar.gz
-            tar -xzf /tmp/geode-cli/cli.tar.gz -C /tmp/geode-cli
+          BASE="https://github.com/geode-sdk/cli/releases/download/v4.0.2"
+          CANDIDATES=(
+            "geode-cli-v4.0.2-linux-x86_64.tar.gz"
+            "geode-cli-v4.0.2-linux-amd64.zip"
+            "geode-cli-v4.0.2-x86_64-linux.tar.gz"
+            "geode-cli-v4.0.2-x86_64-linux.zip"
+            "geode-cli-v4.0.2-linux.tar.gz"
+            "geode-cli-v4.0.2-linux.zip"
+            "geode-cli-linux-x86_64.tar.gz"
+            "geode-cli-linux-x86_64.zip"
+          )
+
+          DOWNLOADED=""
+          for name in "${CANDIDATES[@]}"; do
+            URL="$BASE/$name"
+            echo "Trying: $URL"
+            if curl -fsSL "$URL" -o "/tmp/geode-cli/$name"; then
+              DOWNLOADED="/tmp/geode-cli/$name"
+              echo "OK: $URL"
+              break
+            fi
+          done
+
+          if [ -z "$DOWNLOADED" ]; then
+            echo "Semua kandidat v4.0.2 404. Cek halaman https://github.com/geode-sdk/cli/releases/tag/v4.0.2 untuk nama asset asli."
+            exit 1
+          fi
+
+          if [[ "$DOWNLOADED" == *.tar.gz ]]; then
+            tar -xzf "$DOWNLOADED" -C /tmp/geode-cli
           else
-            unzip -qo /tmp/geode-cli/cli.zip -d /tmp/geode-cli
+            unzip -qo "$DOWNLOADED" -d /tmp/geode-cli
           fi
 
           CLI_BIN="$(find /tmp/geode-cli -type f -name 'geode' | head -n 1)"
