@@ -1,25 +1,105 @@
-      - name: Install Geode CLI
+name: Build Builder Helper (Android64)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools & NDK r26d
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.local/bin"
-          API_JSON="$(curl -fsSL https://api.github.com/repos/geode-sdk/cli/releases/latest)"
-          ASSET_URL="$(printf '%s' "$API_JSON" | grep -oE 'https://[^"]+linux[^"]*\.(tar\.gz|zip)' | head -n 1 || true)"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build cmake unzip curl jq
+
+          NDK_DIR="$HOME/android-ndk"
+          mkdir -p "$NDK_DIR"
+          curl -fsSL "https://dl.google.com/android/repository/android-ndk-r26d-linux.zip" -o /tmp/ndk.zip
+          unzip -qo /tmp/ndk.zip -d "$NDK_DIR"
+          NDK_ROOT="$NDK_DIR/android-ndk-r26d"
+
+          echo "ANDROID_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "GEODE_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Install Geode CLI from GitHub Releases
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN_DIR="$HOME/.local/bin"
+          mkdir -p "$BIN_DIR" /tmp/geode-cli
+
+          RELEASE_JSON="$(curl -fsSL https://api.github.com/repos/geode-sdk/cli/releases/latest)"
+          ASSET_URL="$(printf '%s' "$RELEASE_JSON" | jq -r '.assets[].browser_download_url' | grep -iE 'linux.*(x86_64|amd64|gnu|musl).*\.(tar\.gz|zip)$' | head -n 1 || true)"
 
           if [ -z "$ASSET_URL" ]; then
-            echo "Gagal menemukan asset CLI Linux di release terbaru geode-sdk/cli."
+            echo "Asset CLI Linux tidak ditemukan di release terbaru."
             exit 1
           fi
 
-          echo "Downloading: $ASSET_URL"
+          echo "Downloading CLI: $ASSET_URL"
           if [[ "$ASSET_URL" == *.tar.gz ]]; then
-            curl -fsSL "$ASSET_URL" -o /tmp/geode-cli.tar.gz
-            tar -xzf /tmp/geode-cli.tar.gz -C "$HOME/.local/bin"
+            curl -fsSL "$ASSET_URL" -o /tmp/geode-cli/cli.tar.gz
+            tar -xzf /tmp/geode-cli/cli.tar.gz -C /tmp/geode-cli
           else
-            curl -fsSL "$ASSET_URL" -o /tmp/geode-cli.zip
-            unzip -qo /tmp/geode-cli.zip -d "$HOME/.local/bin"
+            curl -fsSL "$ASSET_URL" -o /tmp/geode-cli/cli.zip
+            unzip -qo /tmp/geode-cli/cli.zip -d /tmp/geode-cli
           fi
 
-          chmod +x "$HOME/.local/bin/geode" || find "$HOME/.local/bin" -type f -name "geode" -exec chmod +x {} +
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/geode" --version
+          CLI_BIN="$(find /tmp/geode-cli -type f -name 'geode' | head -n 1)"
+          if [ -z "$CLI_BIN" ]; then
+            echo "Binary geode tidak ditemukan setelah ekstrak."
+            exit 1
+          fi
+
+          cp "$CLI_BIN" "$BIN_DIR/geode"
+          chmod +x "$BIN_DIR/geode"
+          echo "$BIN_DIR" >> "$GITHUB_PATH"
+          "$BIN_DIR/geode" --version
+
+      - name: Setup Geode SDK for Android64
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          SDK_TAG="$(jq -r '.geode // empty' mod.json)"
+          echo "mod.json geode field: ${SDK_TAG:-<empty>}"
+
+          if geode sdk install --help 2>&1 | grep -q -- '--platform'; then
+            geode sdk install --platform android64 || geode sdk install
+          else
+            geode sdk install
+          fi
+
+          geode sdk list || true
+
+      - name: Build .geode (android64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          geode build --platform android64 --release
+
+      - name: Verify artifact & .so
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -maxdepth 5 -name "*.geode" -ls
+          ls -la build/ 2>/dev/null || true
+
+      - name: Upload Builder Helper (.geode)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Builder-Helper-android64
+          path: |
+            **/*.geode
+            !**/CMakeFiles/**
