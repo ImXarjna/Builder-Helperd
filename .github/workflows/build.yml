@@ -14,11 +14,16 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup Android NDK
-        uses: android-actions/setup-ndk@v1
-        with:
-          ndk-version: r26d
-          add-to-path: true
+      - name: Setup Android NDK (r26d)
+        shell: bash
+        run: |
+          NDK_ZIP="android-ndk-r26d-linux.zip"
+          curl -fsSL "https://dl.google.com/android/repository/${NDK_ZIP}" -o "${NDK_ZIP}"
+          unzip -q "${NDK_ZIP}" -d "$HOME/android-ndk"
+          NDK_ROOT="$HOME/android-ndk/android-ndk-r26d"
+          echo "ANDROID_NDK_ROOT=${NDK_ROOT}" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=${NDK_ROOT}" >> $GITHUB_ENV
+          echo "${NDK_ROOT}" >> $GITHUB_PATH
 
       - name: Install Geode CLI
         shell: bash
