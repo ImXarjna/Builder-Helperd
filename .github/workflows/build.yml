@@ -1,6 +1,6 @@
 name: Build Geode Mod
 
-on: push: branches: [ main, master ] workflow_dispatch:
+on: push: branches: [main, master] workflow_dispatch:
 
 jobs: build: name: Build (${{ matrix.config.os }}) runs-on: ${{ matrix.config.runner }} strategy: fail-fast: false matrix: config: - os: Windows runner: windows-latest target: Win64 - os: Android64 runner: ubuntu-latest target: Android64 - os: MacOS runner: macos-latest target: MacOS
 
