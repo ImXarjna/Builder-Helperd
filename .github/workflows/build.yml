@@ -1,9 +1,6 @@
 name: Build Builder Helper (Android64)
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
@@ -19,14 +16,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/android-ndk
-          key: ndk-r28c-linux-v3
+          key: ndk-r28c-linux-clean-v1
 
       - name: Install build tools & NDK r28c
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build cmake unzip curl file git
+          sudo apt-get install -y -qq ninja-build cmake unzip curl jq file git python3
 
           NDK_DIR="$HOME/android-ndk"
           NDK_ROOT="$NDK_DIR/android-ndk-r28c"
@@ -40,6 +37,7 @@ jobs:
           echo "ANDROID_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "GEODE_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "GEODE_ANDROID_NDK=$NDK_ROOT" >> "$GITHUB_ENV"
 
       - name: Install Geode CLI (v4.0.2)
         shell: bash
@@ -61,22 +59,23 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/geode-sdk
-          key: geode-sdk-v5.0.0-android64-v3
+          key: geode-sdk-v5.0.0-clean-v1
 
       - name: Setup Geode SDK v5.0.0
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
           SDK_DIR="$HOME/geode-sdk"
+
           if [ ! -d "$SDK_DIR/.git" ]; then
             git clone --depth 1 --recursive --branch v5.0.0 https://github.com/geode-sdk/geode.git "$SDK_DIR"
           fi
+
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
+          geode sdk install-binaries --platform android64 || true
 
       - name: Build .geode (android64)
-        env:
-          GEODE_SDK: /home/runner/geode-sdk
-          GEODE_ANDROID_NDK: /home/runner/android-ndk/android-ndk-r28c
         shell: bash
         run: |
           set -euo pipefail
