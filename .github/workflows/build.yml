@@ -19,14 +19,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/android-ndk
-          key: ndk-r28c-linux-v3
+          key: ndk-r28c-linux-v4
 
       - name: Install build tools & NDK r28c
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build cmake unzip curl jq file git
+          sudo apt-get install -y -qq ninja-build cmake unzip curl jq file git python3
 
           NDK_DIR="$HOME/android-ndk"
           NDK_ROOT="$NDK_DIR/android-ndk-r28c"
@@ -54,8 +54,6 @@ jobs:
             "geode-cli-v4.0.2-linux-amd64.zip"
             "geode-cli-v4.0.2-x86_64-linux.tar.gz"
             "geode-cli-v4.0.2-x86_64-linux.zip"
-            "geode-cli-v4.0.2-linux.tar.gz"
-            "geode-cli-v4.0.2-linux.zip"
             "geode-cli-linux-x86_64.tar.gz"
             "geode-cli-linux-x86_64.zip"
           )
@@ -86,9 +84,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/geode-sdk
-          key: geode-sdk-v5.0.0-direct-bin-v1
+          key: geode-sdk-v5.0.0-android64-v4
 
-      - name: Setup Geode SDK v5.0.0 & Android64 Binaries (Direct Download)
+      - name: Setup Geode SDK v5.0.0 & Check Release Assets
         shell: bash
         run: |
           set -euo pipefail
@@ -98,19 +96,25 @@ jobs:
             git clone --depth 1 --recursive --branch v5.0.0 https://github.com/geode-sdk/geode.git "$SDK_DIR"
           fi
 
-          BIN_URL="https://github.com/geode-sdk/geode/releases/download/v5.0.0/geode-v5.0.0-android64.zip"
-          if [ ! -d "$SDK_DIR/bin/v5.0.0/android64" ] && [ -z "$(find "$SDK_DIR" -iname "*android64*.so" -o -iname "*Geode.android64.so" 2>/dev/null | head -n 1)" ]; then
-            mkdir -p /tmp/geode-bin "$SDK_DIR/bin/v5.0.0/android64"
-            curl -fSL "$BIN_URL" -o /tmp/geode-bin/android64.zip
-            unzip -qo /tmp/geode-bin/android64.zip -d "$SDK_DIR/bin/v5.0.0/android64"
-            cp -f "$SDK_DIR/bin/v5.0.0/android64/"*.so "$SDK_DIR/" 2>/dev/null || true
-          fi
-
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
+
+          ASSETS_JSON="$(curl -fsSL "https://api.github.com/repos/geode-sdk/geode/releases/tags/v5.0.0" || true)"
+          ASSET_URL="$(printf '%s' "$ASSETS_JSON" | jq -r '.assets[]?.browser_download_url' | grep -iE 'android.*64|arm64' | head -n 1 || true)"
+
+          if [ -n "$ASSET_URL" ]; then
+            echo "Found Android64 asset: $ASSET_URL"
+            mkdir -p /tmp/geode-bin "$SDK_DIR/bin/v5.0.0/android64"
+            curl -fsSL "$ASSET_URL" -o /tmp/geode-bin/asset.zip
+            unzip -qo /tmp/geode-bin/asset.zip -d "$SDK_DIR/bin/v5.0.0/android64" || true
+            find "$SDK_DIR/bin" -maxdepth 5 -type f || true
+          else
+            echo "No pre-built Android64 release asset found for v5.0.0."
+          fi
 
       - name: Build .geode (android64)
         env:
           GEODE_SDK: /home/runner/geode-sdk
+          GEODE_ANDROID_NDK: /home/runner/android-ndk/android-ndk-r28c
         shell: bash
         run: |
           set -euo pipefail
