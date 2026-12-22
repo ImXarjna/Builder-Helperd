@@ -41,41 +41,43 @@ jobs:
           echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "GEODE_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
 
-      - name: Install Geode CLI (v4.0.2)
-        shell: bash
-        run: |
+       - name: Install Geode CLI (v4.0.2)
+         shell: bash
+         run: |
           set -euo pipefail
           BIN_DIR="$HOME/.local/bin"
           mkdir -p "$BIN_DIR" /tmp/geode-cli
 
-          BASE="https://github.com/geode-sdk/cli/releases/download/v4.0.2"
-          CANDIDATES=(
-            "geode-cli-v4.0.2-linux-x86_64.tar.gz"
-            "geode-cli-v4.0.2-linux-amd64.zip"
-            "geode-cli-v4.0.2-x86_64-linux.tar.gz"
-            "geode-cli-v4.0.2-x86_64-linux.zip"
-            "geode-cli-linux-x86_64.tar.gz"
-            "geode-cli-linux-x86_64.zip"
-          )
+          RELEASE_JSON="$(curl -fsSL "https://api.github.com/repos/geode-sdk/cli/releases/tags/v4.0.2")"
+          ASSET_URL="$(printf '%s' "$RELEASE_JSON" \
+            | jq -r '.assets[].browser_download_url' \
+            | grep -iE 'linux' \
+            | grep -iE 'x86_64|amd64' \
+            | head -n 1 || true)"
 
-          DOWNLOADED=""
-          for name in "${CANDIDATES[@]}"; do
-            URL="$BASE/$name"
-            if curl -fsSL "$URL" -o "/tmp/geode-cli/$name"; then
-              DOWNLOADED="/tmp/geode-cli/$name"
-              break
-            fi
-          done
-
-          [ -n "$DOWNLOADED" ]
-          if [[ "$DOWNLOADED" == *.tar.gz ]]; then
-            tar -xzf "$DOWNLOADED" -C /tmp/geode-cli
-          else
-            unzip -qo "$DOWNLOADED" -d /tmp/geode-cli
+          if [ -z "$ASSET_URL" ]; then
+            echo "Aset Linux x86_64/amd64 tidak ditemukan di release CLI v4.0.2."
+            printf '%s\n' "$RELEASE_JSON" | jq -r '.assets[].name' || true
+            exit 1
           fi
 
-          CLI_BIN="$(find /tmp/geode-cli -type f -name 'geode' | head -n 1)"
-          cp "$CLI_BIN" "$BIN_DIR/geode"
+          echo "Downloading CLI from: $ASSET_URL"
+          ARCHIVE="/tmp/geode-cli/$(basename "$ASSET_URL")"
+          curl -fsSL "$ASSET_URL" -o "$ARCHIVE"
+
+          if [[ "$ARCHIVE" == *.tar.gz || "$ARCHIVE" == *.tgz ]]; then
+            tar -xzf "$ARCHIVE" -C /tmp/geode-cli
+          elif [[ "$ARCHIVE" == *.zip ]]; then
+            unzip -qo "$ARCHIVE" -d /tmp/geode-cli
+          else
+            cp "$ARCHIVE" "$BIN_DIR/geode"
+          fi
+
+          CLI_BIN="$(find /tmp/geode-cli -type f \( -name 'geode' -o -name 'geode-cli' \) | head -n 1 || true)"
+          if [ -n "$CLI_BIN" ]; then
+            cp "$CLI_BIN" "$BIN_DIR/geode"
+          fi
+
           chmod +x "$BIN_DIR/geode"
           echo "$BIN_DIR" >> "$GITHUB_PATH"
           "$BIN_DIR/geode" --version
