@@ -19,7 +19,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/android-ndk
-          key: ndk-r28c-linux-v1
+          key: ndk-r28c-linux-v3
 
       - name: Install build tools & NDK r28c
         shell: bash
@@ -41,7 +41,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "GEODE_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
 
-      - name: Install Geode CLI (v4.0.2 candidates)
+      - name: Install Geode CLI (v4.0.2)
         shell: bash
         run: |
           set -euo pipefail
@@ -69,10 +69,7 @@ jobs:
             fi
           done
 
-          if [ -z "$DOWNLOADED" ]; then
-            exit 1
-          fi
-
+          [ -n "$DOWNLOADED" ]
           if [[ "$DOWNLOADED" == *.tar.gz ]]; then
             tar -xzf "$DOWNLOADED" -C /tmp/geode-cli
           else
@@ -85,13 +82,13 @@ jobs:
           echo "$BIN_DIR" >> "$GITHUB_PATH"
           "$BIN_DIR/geode" --version
 
-      - name: Cache Geode SDK
+      - name: Cache Geode SDK v5.0.0
         uses: actions/cache@v4
         with:
           path: ~/geode-sdk
-          key: geode-sdk-android64-v1
+          key: geode-sdk-v5.0.0-android64-v3
 
-      - name: Setup Geode SDK for Android64
+      - name: Setup Geode SDK v5.0.0 for Android64
         shell: bash
         run: |
           set -euo pipefail
@@ -99,13 +96,16 @@ jobs:
 
           SDK_DIR="$HOME/geode-sdk"
           if [ ! -d "$SDK_DIR/.git" ]; then
-            git clone --depth 1 --recursive https://github.com/geode-sdk/geode.git "$SDK_DIR"
+            git clone --depth 1 --recursive --branch v5.0.0 https://github.com/geode-sdk/geode.git "$SDK_DIR"
           fi
 
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
-          geode sdk --help || true
-          geode sdk install-binaries --platform android64 || geode sdk install-binaries || true
-          find "$SDK_DIR" -maxdepth 4 \( -iname "*android*" -o -iname "*.so" -o -iname "*.a" \) 2>/dev/null || true
+          geode sdk install-binaries --platform android64
+
+          if [ -z "$(find "$SDK_DIR" \( -iname "*android*64*.so" -o -iname "*arm64*.so" -o -iname "*android*64*.lib" -o -iname "*arm64*.a" \) 2>/dev/null | head -n 1)" ]; then
+            echo "Binary loader Android64 untuk SDK v5.0.0 tidak ditemukan setelah install-binaries."
+            exit 1
+          fi
 
       - name: Build .geode (android64)
         env:
