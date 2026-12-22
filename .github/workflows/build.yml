@@ -86,34 +86,27 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/geode-sdk
-          key: geode-sdk-v5.0.0-android64-v4
+          key: geode-sdk-v5.0.0-direct-bin-v1
 
-      - name: Setup Geode SDK v5.0.0 for Android64
+      - name: Setup Geode SDK v5.0.0 & Android64 Binaries (Direct Download)
         shell: bash
         run: |
           set -euo pipefail
-          export PATH="$HOME/.local/bin:$PATH"
-
           SDK_DIR="$HOME/geode-sdk"
+
           if [ ! -d "$SDK_DIR/.git" ]; then
             git clone --depth 1 --recursive --branch v5.0.0 https://github.com/geode-sdk/geode.git "$SDK_DIR"
           fi
 
+          BIN_URL="https://github.com/geode-sdk/geode/releases/download/v5.0.0/geode-v5.0.0-android64.zip"
+          if [ ! -d "$SDK_DIR/bin/v5.0.0/android64" ] && [ -z "$(find "$SDK_DIR" -iname "*android64*.so" -o -iname "*Geode.android64.so" 2>/dev/null | head -n 1)" ]; then
+            mkdir -p /tmp/geode-bin "$SDK_DIR/bin/v5.0.0/android64"
+            curl -fSL "$BIN_URL" -o /tmp/geode-bin/android64.zip
+            unzip -qo /tmp/geode-bin/android64.zip -d "$SDK_DIR/bin/v5.0.0/android64"
+            cp -f "$SDK_DIR/bin/v5.0.0/android64/"*.so "$SDK_DIR/" 2>/dev/null || true
+          fi
+
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
-
-          geode config --help || true
-          if geode config setup --help 2>/dev/null | grep -q -- "--"; then
-            geode config setup --sdk "$SDK_DIR" --platform android64 || geode config setup || true
-          else
-            yes "" | geode config setup || true
-          fi
-
-          geode sdk install-binaries --platform android64
-
-          if [ -z "$(find "$SDK_DIR" \( -iname "*android*64*.so" -o -iname "*arm64*.so" -o -iname "*android*64*.lib" -o -iname "*arm64*.a" \) 2>/dev/null | head -n 1)" ]; then
-            echo "Binary loader Android64 untuk SDK v5.0.0 tidak ditemukan setelah install-binaries."
-            exit 1
-          fi
 
       - name: Build .geode (android64)
         env:
@@ -122,6 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
+          rm -rf build build-android64
           geode build --platform android64
 
       - name: Upload Builder Helper (.geode)
