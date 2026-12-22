@@ -103,7 +103,9 @@ jobs:
           fi
 
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
+          geode sdk --help || true
           geode sdk install-binaries --platform android64 || geode sdk install-binaries || true
+          find "$SDK_DIR" -maxdepth 4 \( -iname "*android*" -o -iname "*.so" -o -iname "*.a" \) 2>/dev/null || true
 
       - name: Build .geode (android64)
         env:
