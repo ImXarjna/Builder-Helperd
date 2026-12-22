@@ -19,14 +19,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/android-ndk
-          key: ndk-r28c-linux-v4
+          key: ndk-r28c-linux-v3
 
       - name: Install build tools & NDK r28c
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build cmake unzip curl jq file git python3
+          sudo apt-get install -y -qq ninja-build cmake unzip curl file git
 
           NDK_DIR="$HOME/android-ndk"
           NDK_ROOT="$NDK_DIR/android-ndk-r28c"
@@ -61,7 +61,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/geode-sdk
-          key: geode-sdk-v5.0.0-android64-v4
+          key: geode-sdk-v5.0.0-android64-v3
 
       - name: Setup Geode SDK v5.0.0
         shell: bash
@@ -72,19 +72,6 @@ jobs:
             git clone --depth 1 --recursive --branch v5.0.0 https://github.com/geode-sdk/geode.git "$SDK_DIR"
           fi
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
-
-          ASSETS_JSON="$(curl -fsSL "https://api.github.com/repos/geode-sdk/geode/releases/tags/v5.0.0" || true)"
-          echo "=== v5.0.0 assets ==="
-          printf '%s\n' "$ASSETS_JSON" | jq -r '.assets[]?.name' || true
-
-          ASSET_URL="$(printf '%s' "$ASSETS_JSON" | jq -r '.assets[]?.browser_download_url' | grep -iE 'android|arm64|loader|geode' | head -n 1 || true)"
-          if [ -n "$ASSET_URL" ]; then
-            mkdir -p /tmp/geode-bin "$SDK_DIR/bin"
-            curl -fsSL "$ASSET_URL" -o /tmp/geode-bin/asset.zip
-            unzip -qo /tmp/geode-bin/asset.zip -d /tmp/geode-bin/extracted || true
-            find /tmp/geode-bin/extracted -maxdepth 4 -type f || true
-            cp -rf /tmp/geode-bin/extracted/* "$SDK_DIR/bin/" 2>/dev/null || true
-          fi
 
       - name: Build .geode (android64)
         env:
