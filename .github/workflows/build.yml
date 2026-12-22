@@ -86,7 +86,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/geode-sdk
-          key: geode-sdk-v5.0.0-android64-v3
+          key: geode-sdk-v5.0.0-android64-v4
 
       - name: Setup Geode SDK v5.0.0 for Android64
         shell: bash
@@ -100,6 +100,14 @@ jobs:
           fi
 
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
+
+          geode config --help || true
+          if geode config setup --help 2>/dev/null | grep -q -- "--"; then
+            geode config setup --sdk "$SDK_DIR" --platform android64 || geode config setup || true
+          else
+            yes "" | geode config setup || true
+          fi
+
           geode sdk install-binaries --platform android64
 
           if [ -z "$(find "$SDK_DIR" \( -iname "*android*64*.so" -o -iname "*arm64*.so" -o -iname "*android*64*.lib" -o -iname "*arm64*.a" \) 2>/dev/null | head -n 1)" ]; then
