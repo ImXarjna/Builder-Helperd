@@ -41,27 +41,21 @@ jobs:
           echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "GEODE_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
 
-       - name: Install Geode CLI (v4.0.2)
-         shell: bash
-         run: |
+      - name: Install Geode CLI (v4.0.2)
+        shell: bash
+        run: |
           set -euo pipefail
           BIN_DIR="$HOME/.local/bin"
           mkdir -p "$BIN_DIR" /tmp/geode-cli
 
           RELEASE_JSON="$(curl -fsSL "https://api.github.com/repos/geode-sdk/cli/releases/tags/v4.0.2")"
-          ASSET_URL="$(printf '%s' "$RELEASE_JSON" \
-            | jq -r '.assets[].browser_download_url' \
-            | grep -iE 'linux' \
-            | grep -iE 'x86_64|amd64' \
-            | head -n 1 || true)"
+          ASSET_URL="$(printf '%s' "$RELEASE_JSON" | jq -r '.assets[].browser_download_url' | grep -iE 'linux' | grep -iE 'x86_64|amd64' | head -n 1 || true)"
 
           if [ -z "$ASSET_URL" ]; then
-            echo "Aset Linux x86_64/amd64 tidak ditemukan di release CLI v4.0.2."
             printf '%s\n' "$RELEASE_JSON" | jq -r '.assets[].name' || true
             exit 1
           fi
 
-          echo "Downloading CLI from: $ASSET_URL"
           ARCHIVE="/tmp/geode-cli/$(basename "$ASSET_URL")"
           curl -fsSL "$ASSET_URL" -o "$ARCHIVE"
 
@@ -88,29 +82,22 @@ jobs:
           path: ~/geode-sdk
           key: geode-sdk-v5.0.0-android64-v4
 
-      - name: Setup Geode SDK v5.0.0 & Check Release Assets
+      - name: Setup Geode SDK v5.0.0
         shell: bash
         run: |
           set -euo pipefail
           SDK_DIR="$HOME/geode-sdk"
-
           if [ ! -d "$SDK_DIR/.git" ]; then
             git clone --depth 1 --recursive --branch v5.0.0 https://github.com/geode-sdk/geode.git "$SDK_DIR"
           fi
-
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
 
           ASSETS_JSON="$(curl -fsSL "https://api.github.com/repos/geode-sdk/geode/releases/tags/v5.0.0" || true)"
           ASSET_URL="$(printf '%s' "$ASSETS_JSON" | jq -r '.assets[]?.browser_download_url' | grep -iE 'android.*64|arm64' | head -n 1 || true)"
-
           if [ -n "$ASSET_URL" ]; then
-            echo "Found Android64 asset: $ASSET_URL"
             mkdir -p /tmp/geode-bin "$SDK_DIR/bin/v5.0.0/android64"
             curl -fsSL "$ASSET_URL" -o /tmp/geode-bin/asset.zip
             unzip -qo /tmp/geode-bin/asset.zip -d "$SDK_DIR/bin/v5.0.0/android64" || true
-            find "$SDK_DIR/bin" -maxdepth 5 -type f || true
-          else
-            echo "No pre-built Android64 release asset found for v5.0.0."
           fi
 
       - name: Build .geode (android64)
