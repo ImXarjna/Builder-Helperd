@@ -1,76 +1,68 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
-#include <cmath>
-#include <vector>
 
 using namespace geode::prelude;
 
-namespace BuilderHelper {
+namespace {
+    float getGridSnapSize() {
+        auto val = Mod::get()->getSettingValue<int64_t>("grid-snap-size");
+        return val > 0 ? static_cast<float>(val) : 30.0f;
+    }
 
-enum class RebindTarget {
-    None = 0,
-    TogglePanel = 1,
-    AutoUldm = 2,
-};
+    int getLayoutStepCount() {
+        auto val = Mod::get()->getSettingValue<int64_t>("layout-step-count");
+        return val > 0 ? static_cast<int>(val) : 8;
+    }
 
-constexpr int DEFAULT_KEY_TOGGLE_PANEL = 72; // H
-constexpr int DEFAULT_KEY_AUTO_ULDM = 85;    // U
+    int getBaseChannel() {
+        return static_cast<int>(Mod::get()->getSettingValue<int64_t>("deco-base-channel"));
+    }
 
-struct ThemeSnapshot {
-    bool hasSnapshot = false;
-    int baseChannel = 1;
-    int detailChannel = 2;
-    bool useGlow = true;
-    std::vector<std::pair<CCPoint, int>> relativeOffsets;
-};
+    int getDetailChannel() {
+        return static_cast<int>(Mod::get()->getSettingValue<int64_t>("deco-detail-channel"));
+    }
 
-ThemeSnapshot& sharedTheme() {
-    static ThemeSnapshot snap;
-    return snap;
+    bool isAutoUldmEnabled() {
+        return Mod::get()->getSettingValue<bool>("auto-uldm");
+    }
+
+    bool shouldSkipTriggers() {
+        return Mod::get()->getSettingValue<bool>("uldm-skip-triggers");
+    }
 }
 
-struct KeybindConfig {
-    int togglePanel = DEFAULT_KEY_TOGGLE_PANEL;
-    int runAutoUldm = DEFAULT_KEY_AUTO_ULDM;
-
-    static KeybindConfig load() {
-        auto mod = Mod::get();
-        int toggleDefault = static_cast<int>(mod->getSettingValue<int64_t>("keybind-toggle-panel"));
-        int uldmDefault = static_cast<int>(mod->getSettingValue<int64_t>("keybind-auto-uldm"));
-
-        return KeybindConfig{
-            .togglePanel = mod->getSavedValue<int>("custom-key-toggle-panel", toggleDefault > 0 ? toggleDefault : DEFAULT_KEY_TOGGLE_PANEL),
-            .runAutoUldm = mod->getSavedValue<int>("custom-key-auto-uldm", uldmDefault > 0 ? uldmDefault : DEFAULT_KEY_AUTO_ULDM),
-        };
-    }
-
-    static void saveTogglePanel(int code) {
-        Mod::get()->setSavedValue("custom-key-toggle-panel", code);
-    }
-
-    static void saveAutoUldm(int code) {
-        Mod::get()->setSavedValue("custom-key-auto-uldm", code);
-    }
-
-    static void resetToDefaults() {
-        Mod::get()->setSavedValue("custom-key-toggle-panel", DEFAULT_KEY_TOGGLE_PANEL);
-        Mod::get()->setSavedValue("custom-key-auto-uldm", DEFAULT_KEY_AUTO_ULDM);
-    }
-};
-
-float getGridSize() {
-    auto val = Mod::get()->getSettingValue<int64_t>("grid-snap-size");
-    return val > 0 ? static_cast<float>(val) : 30.f;
-}
-
-std::vector<GameObject*> getSelectedOrAllObjects(EditorUI* ui, LevelEditorLayer* layer) {
-    std::vector<GameObject*> out;
-    if (ui && ui->m_selectedObjects && ui->m_selectedObjects->count() > 0) {
-        for (auto* obj : CCArrayExt<GameObject*>(ui->m_selectedObjects)) {
-            if (obj) out.push_back(obj);
+class $modify(BuilderHelperEditorUI, EditorUI) {
+    bool init(LevelEditorLayer* editorLayer) {
+        if (!EditorUI::init(editorLayer)) {
+            return false;
         }
-        return out;
+
+        if (isAutoUldmEnabled()) {
+            log::info(
+                "Builder Helper v0.2.0 aktif | snap={} steps={} baseCh={} detailCh={} skipTriggers={}",
+                getGridSnapSize(),
+                getLayoutStepCount(),
+                getBaseChannel(),
+                getDetailChannel(),
+                shouldSkipTriggers()
+            );
+        }
+
+        return true;
     }
-    if (layer && layer->m_objects) {
-        for (auto* obj : CCArrayExt<GameObject
+};
+
+class $modify(BuilderHelperEditorLayer, LevelEditorLayer) {
+    bool init(GJGameLevel* level, bool noConfig) {
+        if (!LevelEditorLayer::init(level, noConfig)) {
+            return false;
+        }
+
+        if (isAutoUldmEnabled()) {
+            log::debug("LevelEditorLayer siap untuk Builder Helper (Android64).");
+        }
+
+        return true;
+    }
+};
