@@ -16,7 +16,7 @@
     },
     "uldm-skip-triggers": {
       "name": "Skip Triggers di ULDM",
-      "description": "Jangan paksa ULDM ke objek trigger/gameplay.",
+      "description": "Jangan paksa ULDM ke objek trigger atau gameplay.",
       "type": "bool",
       "default": true
     },
@@ -40,7 +40,7 @@
     },
     "deco-detail-channel": {
       "name": "Auto Deco Detail Channel",
-      "description": "ID color channel detail/glow untuk Auto Deco.",
+      "description": "ID color channel detail atau glow untuk Auto Deco.",
       "type": "int",
       "default": 2
     },
