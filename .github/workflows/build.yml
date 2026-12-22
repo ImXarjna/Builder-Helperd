@@ -74,11 +74,16 @@ jobs:
           echo "GEODE_SDK=$SDK_DIR" >> "$GITHUB_ENV"
 
           ASSETS_JSON="$(curl -fsSL "https://api.github.com/repos/geode-sdk/geode/releases/tags/v5.0.0" || true)"
-          ASSET_URL="$(printf '%s' "$ASSETS_JSON" | jq -r '.assets[]?.browser_download_url' | grep -iE 'android.*64|arm64' | head -n 1 || true)"
+          echo "=== v5.0.0 assets ==="
+          printf '%s\n' "$ASSETS_JSON" | jq -r '.assets[]?.name' || true
+
+          ASSET_URL="$(printf '%s' "$ASSETS_JSON" | jq -r '.assets[]?.browser_download_url' | grep -iE 'android|arm64|loader|geode' | head -n 1 || true)"
           if [ -n "$ASSET_URL" ]; then
-            mkdir -p /tmp/geode-bin "$SDK_DIR/bin/v5.0.0/android64"
+            mkdir -p /tmp/geode-bin "$SDK_DIR/bin"
             curl -fsSL "$ASSET_URL" -o /tmp/geode-bin/asset.zip
-            unzip -qo /tmp/geode-bin/asset.zip -d "$SDK_DIR/bin/v5.0.0/android64" || true
+            unzip -qo /tmp/geode-bin/asset.zip -d /tmp/geode-bin/extracted || true
+            find /tmp/geode-bin/extracted -maxdepth 4 -type f || true
+            cp -rf /tmp/geode-bin/extracted/* "$SDK_DIR/bin/" 2>/dev/null || true
           fi
 
       - name: Build .geode (android64)
